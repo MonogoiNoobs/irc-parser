@@ -1,0 +1,25 @@
+{
+  "name": "irc-parser",
+  "version": "0.1.0",
+  "description": "awful js irc msg parser for my personal use",
+  "main": "src/IRCParser.js",
+  "scripts": {
+    "test": "node --test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MonogoiNoobs/irc-parser.git"
+  },
+  "keywords": [],
+  "author": "MonogoiNoobs",
+  "license": "MIT",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/MonogoiNoobs/irc-parser/issues"
+  },
+  "homepage": "https://github.com/MonogoiNoobs/irc-parser#readme",
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "js-yaml": "5.5.0"
+  }
+}

@@ -1,45 +1,62 @@
+// @ts-check
+
 /**
  * IRCParser tests
  * @author MonogoiNoobs
  * @license SPDX-License-Identifier: MIT
  */
 
-import { IRCParser } from "./src/IRCParser.js";
-import { parse } from "@std/yaml";
-import { assert, assertEquals, assertArrayIncludes } from "@std/assert";
+import { describe, it } from "node:test";
+import { readFile } from "node:fs/promises";
+import assert from "node:assert/strict";
+import { parse, stringify, mask as maskIRC } from "./src/IRCParser.js";
+import { load } from "js-yaml";
 
-const getTestData = async path => parse(new TextDecoder().decode(await Deno.readFile(path))).tests;
+const getTestData = async (/** @type {string} */ path) =>
+	load(new TextDecoder().decode(await readFile(path))).tests;
 
-Deno.test("stringify() succeeds", async (t) => {
+describe("stringify()", async () => {
 	for (const test of await getTestData("./parser-tests/tests/msg-join.yaml"))
-		await t.step(test.desc, () => assertArrayIncludes(test.matches, [IRCParser.stringify(test.atoms).replace(/\r\n$/, "")]));
+		it(test.desc, () =>
+			assert.partialDeepStrictEqual(test.matches, [
+				stringify(test.atoms).replace(/\r\n$/, ""),
+			]),
+		);
 });
 
-Deno.test("parse() succeeds", async (t) => {
+describe("parse()", async () => {
 	for (const test of await getTestData("./parser-tests/tests/msg-split.yaml")) {
-		await t.step(test.input, () => {
-			const data = IRCParser.parse(`${test.input}\r\n`);
-			if (Object.hasOwn(data, "source"))
-				data.source = data.source.toString();
-			assertEquals(data, test.atoms);
+		it(test.input, () => {
+			const data = parse(`${test.input}\r\n`);
+			if (Object.hasOwn(data, "source")) data.source = data.source.toString();
+			assert.deepStrictEqual(data, test.atoms);
 		});
 	}
 });
 
-Deno.test("Parsing user data succeeds", async (t) => {
-	for (const test of await getTestData("./parser-tests/tests/userhost-split.yaml"))
-		await t.step(test.source, () => assertEquals(IRCParser.parse(`:${test.source} TEST\r\n`).source, test.atoms));
+describe("User data parsing", async () => {
+	for (const test of await getTestData(
+		"./parser-tests/tests/userhost-split.yaml",
+	))
+		it(test.source, () =>
+			assert.deepStrictEqual(
+				parse(`:${test.source} TEST\r\n`).source,
+				test.atoms,
+			),
+		);
 });
 
-Deno.test("Validating hostnames succeeds", async (t) => {
-	for (const test of await getTestData("./parser-tests/tests/validate-hostname.yaml"))
-		await t.step(test.host, () => {
-			const isValid = arg => {
+describe("Hostname validation", async () => {
+	for (const test of await getTestData(
+		"./parser-tests/tests/validate-hostname.yaml",
+	))
+		it(test.host, () => {
+			const isValid = (/** @type {string} */ arg) => {
 				try {
-					IRCParser.stringify({
+					stringify({
 						source: {
 							nick: "a",
-							host: arg
+							host: arg,
 						},
 						verb: "COMMAND",
 					});
@@ -47,17 +64,17 @@ Deno.test("Validating hostnames succeeds", async (t) => {
 					return false;
 				}
 				return true;
-			}
+			};
 
-			assertEquals(isValid(test.host), test.valid);
+			assert.strictEqual(isValid(test.host), test.valid);
 		});
 });
 
-Deno.test("Generating masks succeeds", async (t) => {
+describe("mask()", async () => {
 	for (const test of await getTestData("./parser-tests/tests/mask-match.yaml"))
-		await t.step(test.mask, () => {
-			const mask = IRCParser.mask(test.mask);
-			for (const match of test.matches) assert(mask.test(match));
-			for (const fail of test.fails) assert(!mask.test(fail));
+		it(test.mask, () => {
+			const mask = maskIRC(test.mask);
+			for (const match of test.matches) assert.ok(mask.test(match));
+			for (const fail of test.fails) assert.ok(!mask.test(fail));
 		});
 });
